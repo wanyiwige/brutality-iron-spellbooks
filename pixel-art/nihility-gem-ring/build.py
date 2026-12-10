@@ -1,43 +1,28 @@
-"""Native 16px nihility gemstone ring study; not installed as a game item."""
+"""Rebuild the user-referenced silhouette with the nihility-school palette."""
 from pathlib import Path
-import sys
-sys.path.insert(0, 'C:/Users/WANYIWIGE/.codex/skills/pixel-art-studio/scripts')
+import json,sys
+sys.path.insert(0,'C:/Users/WANYIWIGE/.codex/skills/pixel-art-studio/scripts')
 from pixelstudio import Sprite
 from PIL import Image
-
 OUT=Path(__file__).parent
-P={'outline':'#11131f','shadow':'#272b40','deep':'#42465e','steel':'#68718c',
-   'silver':'#9ca8c0','light':'#d9e7f2','white':'#f2fbff',
-   'violet':'#767ba6','gem':'#a7b6e3','ice':'#c9e2fa','void':'#080b16'}
+P={'A':'#68718c','B':'#272b40','C':'#a7b6e3','D':'#9ca8c0','E':'#080b16',
+   'F':'#edf6ff','G':'#34344f','H':'#42465e','I':'#111320','J':'#d9e7f2','K':'#555578'}
+rows=json.loads((OUT/'reference_shape.json').read_text(encoding='utf-8'))['rows']
 s=Sprite(16,16,palette=list(P.values()))
-
-# A larger band with a broad finger hole; far side remains darker.
-s.polygon([(5,3),(9,2),(12,4),(14,7),(14,10),(11,13),(7,14),(4,13),(1,10),(1,7),(2,5)],P['outline'])
-s.polygon([(5,4),(9,3),(11,4),(13,7),(13,10),(10,12),(7,13),(4,12),(2,10),(2,7),(3,5)],P['deep'])
-s.polygon([(3,7),(3,10),(5,12),(8,13),(11,12),(13,10),(12,12),(9,14),(6,13),(3,12),(2,10),(2,8)],P['steel'])
-s.polygon([(2,8),(3,10),(5,11),(7,12),(10,12),(11,11),(11,12),(8,13),(5,12),(3,11),(2,10)],P['silver'])
-s.polygon([(9,3),(11,4),(13,7),(13,9),(12,9),(12,7),(10,5),(8,4)],P['steel'])
-s.px(10,4,P['silver']);s.px(11,5,P['light']);s.px(12,6,P['silver'])
-s.px(3,10,P['light']);s.px(4,11,P['light']);s.px(6,12,P['light'])
-for y,xs in {5:[8,9],6:[6,7,8,9,10],7:[5,6,7,8,9,10,11],8:[5,6,7,8,9,10,11],9:[5,6,7,8,9,10,11],10:[6,7,8,9,10],11:[7,8,9]}.items():
-    for x in xs:s.px(x,y,None)
-
-# Smaller 7x7 setting; the black void occupies most of the stone's center.
-s.polygon([(4,1),(6,1),(8,3),(8,5),(6,7),(4,7),(2,5),(2,3)],P['outline'])
-s.polygon([(4,2),(6,2),(7,3),(7,5),(6,6),(4,6),(3,5),(3,3)],P['violet'])
-s.polygon([(4,2),(6,2),(6,3),(4,3),(3,4),(3,3)],P['light'])
-s.px(4,2,P['white']);s.px(3,3,P['ice'])
-s.polygon([(5,3),(6,3),(7,4),(6,5),(5,6),(4,5),(4,4)],P['void'])
-s.px(7,5,P['gem']);s.px(6,6,P['steel'])
-s.px(2,3,P['silver']);s.px(7,2,P['silver']);s.px(3,6,P['steel']);s.px(7,6,P['silver'])
-
+for y,row in enumerate(rows):
+ for x,key in enumerate(row):
+  if key!='.':s.px(x,y,P[key])
+# Black core framed by a narrow blue-violet cut rim; metal highlights stay cold.
+for x,y in [(5,3),(4,4),(5,4),(6,4),(5,5)]:s.px(x,y,P['E'])
+s.px(6,3,P['I']);s.px(4,5,P['G']);s.px(6,5,P['I'])
 s.save_png(str(OUT/'nihility_gem_ring_16.png'))
 raw=Image.open(OUT/'nihility_gem_ring_16.png').convert('RGBA')
+raw.save(OUT/'nihility_gem_ring_v3_16.png')
 raw.resize((128,128),Image.Resampling.NEAREST).save(OUT/'nihility_gem_ring_8x.png')
-bg=Image.new('RGBA',(16,16),'#30343b');bg.alpha_composite(raw)
-bg.resize((320,320),Image.Resampling.NEAREST).convert('RGB').save(OUT/'nihility_gem_ring_preview.png')
-raw.save(OUT/'nihility_gem_ring_v2_16.png')
-bg.resize((320,320),Image.Resampling.NEAREST).convert('RGB').save(OUT/'nihility_gem_ring_v2_preview.png')
+preview=Image.new('RGBA',(16,16),'#30343b');preview.alpha_composite(raw)
+preview=preview.resize((320,320),Image.Resampling.NEAREST).convert('RGB')
+preview.save(OUT/'nihility_gem_ring_preview.png');preview.save(OUT/'nihility_gem_ring_v3_preview.png')
 assert raw.size==(16,16)
 assert set(raw.getchannel('A').getdata())=={0,255}
-print('16x16 RGBA; colors',len({p for p in raw.getdata() if p[3]}),'bbox',raw.getbbox())
+assert all(bool(raw.getpixel((x,y))[3])==(key!='.') for y,row in enumerate(rows) for x,key in enumerate(row))
+print('Reference silhouette preserved; 16x16; visible colors',len(set(p for p in raw.getdata() if p[3])))
